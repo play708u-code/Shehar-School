@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>بوابة استئذان الطلاب | متوسطة شهار</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: IBM Plex Sans Arabic -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lightweight QRCode library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"IBM Plex Sans Arabic"', 'Tahoma', 'Arial', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            DEFAULT: '#1B4332',
+                            hover: '#143326',
+                            light: '#EEF4F1',
+                            border: '#C6DCD2'
+                        },
+                        slateui: {
+                            bg: '#F9FAFB',
+                            card: '#FFFFFF',
+                            border: '#E5E7EB',
+                            text: '#1F2937',
+                            muted: '#64748B'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif;
+            background-color: #F8F9F7;
+            color: #1F2937;
+            -webkit-font-smoothing: antialiased;
+        }
+        /* Signature Pad Touch Optimization */
+        #signatureCanvas {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            cursor: crosshair;
+            background-color: #FFFFFF;
+        }
+        /* Clean Input Focus */
+        .clean-input {
+            width: 100%;
+            padding: 0.75rem 0.9rem;
+            background-color: #FFFFFF;
+            border: 1px solid #D1D5DB;
+            border-radius: 0.65rem;
+            font-size: 0.95rem;
+            color: #111827;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .clean-input:focus {
+            outline: none;
+            border-color: #1B4332;
+            box-shadow: 0 0 0 3px rgba(27, 67, 50, 0.12);
+        }
+        /* Official A4 Print Styles */
+        @media print {
+            body * { visibility: hidden; }
+            .printable-area, .printable-area * { visibility: visible; }
+            .printable-area {
+                position: fixed;
+                inset: 0;
+                width: 100%;
+                background: #FFFFFF !important;
+                padding: 20mm 15mm;
+                box-shadow: none !important;
+                border: none !important;
+                z-index: 9999;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Calm Official Header -->
+    <header class="bg-white border-b border-slateui-border sticky top-0 z-30 no-print">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-primary text-white flex items-center justify-center shrink-0">
+                    <!-- Minimal Official Emblem SVG -->
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3L2 8l10 5 10-5-10-5z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 10.5V16c0 1.66 2.69 3 6 3s6-1.34 6-3v-5.5"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="headerSchoolName" class="text-base sm:text-lg font-bold text-gray-900 leading-tight">متوسطة شهار</h1>
+                    <p class="text-xs text-slateui-muted flex items-center gap-2 mt-0.5">
+                        <span id="headerTerm">الفصل الدراسي الثاني 1448هـ</span>
+                        <span>•</span>
+                        <span id="syncIndicator" class="text-emerald-700 font-medium">جاهز</span>
+                    </p>
+                </div>
+            </div>
+
+            <nav class="flex items-center gap-2 flex-wrap">
+                <button type="button" onclick="openShareModal()" class="px-3 py-2 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition">
+                    مشاركة الرابط / QR
+                </button>
+                <div class="flex bg-gray-100 p-1 rounded-lg border border-gray-200">
+                    <button type="button" id="navBtnPublic" onclick="switchView('public')" class="px-3.5 py-1.5 text-xs font-semibold rounded-md bg-white text-primary shadow-sm transition">
+                        بوابة ولي الأمر
+                    </button>
+                    <button type="button" id="navBtnAdmin" onclick="handleAdminNav()" class="px-3.5 py-1.5 text-xs font-semibold rounded-md text-gray-600 hover:text-gray-900 transition flex items-center gap-1.5">
+                        <span>لوحة الإدارة</span>
+                        <span id="pendingNavBadge" class="hidden px-1.5 py-0.5 text-[11px] bg-amber-100 text-amber-800 rounded-full font-bold">0</span>
+                    </button>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- ===============================================================
+             VIEW 1: PUBLIC PORTAL (بوابة ولي الأمر)
+             =============================================================== -->
+        <section id="viewPublic" class="space-y-6">
+
+            <!-- Simple Intro & Sub-navigation -->
+            <div class="bg-white border border-slateui-border rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-gray-900">خدمة استئذان خروج طالب</h2>
+                    <p class="text-sm text-slateui-muted mt-1 leading-relaxed">
+                        قدّم طلب استئذان ابنك إلكترونياً بخطوات بسيطة، مع التحقق من الهوية والتوقيع الإلكتروني.
+                    </p>
+                </div>
+                <div class="flex gap-2 shrink-0">
+                    <button type="button" id="tabBtnNew" onclick="switchPublicTab('new')" class="flex-1 sm:flex-initial px-4 py-2.5 text-sm font-semibold rounded-xl bg-primary text-white hover:bg-primary-hover transition">
+                        تقديم طلب جديد
+                    </button>
+                    <button type="button" id="tabBtnTrack" onclick="switchPublicTab('track')" class="flex-1 sm:flex-initial px-4 py-2.5 text-sm font-semibold rounded-xl bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 transition">
+                        الاستعلام عن طلب
+                    </button>
+                </div>
+            </div>
+
+            <!-- PUBLIC TAB: NEW REQUEST (3-Step Wizard) -->
+            <div id="publicTabNew" class="bg-white border border-slateui-border rounded-2xl overflow-hidden">
+
+                <!-- Clear Step Progress Indicator -->
+                <div class="bg-gray-50 border-b border-slateui-border px-5 py-4">
+                    <div class="flex items-center justify-between max-w-2xl mx-auto">
+                        <!-- Step 1 -->
+                        <div class="flex items-center gap-2" id="stepIndicator1">
+                            <span class="w-8 h-8 rounded-full bg-primary text-white text-sm font-bold flex items-center justify-center">1</span>
+                            <span class="text-xs sm:text-sm font-bold text-primary hidden sm:inline">الهوية وبيانات الطالب</span>
+                        </div>
+                        <div class="flex-1 h-0.5 bg-gray-200 mx-3" id="stepLine1"></div>
+                        <!-- Step 2 -->
+                        <div class="flex items-center gap-2" id="stepIndicator2">
+                            <span class="w-8 h-8 rounded-full bg-gray-200 text-gray-600 text-sm font-bold flex items-center justify-center">2</span>
+                            <span class="text-xs sm:text-sm font-medium text-gray-500 hidden sm:inline">تفاصيل الاستئذان</span>
+                        </div>
+                        <div class="flex-1 h-0.5 bg-gray-200 mx-3" id="stepLine2"></div>
+                        <!-- Step 3 -->
+                        <div class="flex items-center gap-2" id="stepIndicator3">
+                            <span class="w-8 h-8 rounded-full bg-gray-200 text-gray-600 text-sm font-bold flex items-center justify-center">3</span>
+                            <span class="text-xs sm:text-sm font-medium text-gray-500 hidden sm:inline">التوقيع والإرسال</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step Form -->
+                <form id="leaveRequestForm" novalidate class="p-5 sm:p-8">
+
+                    <!-- STEP 1: Identity & Student Data -->
+                    <div id="formStep1" class="space-y-6">
+                        <div class="border-b border-gray-100 pb-3">
+                            <h3 class="text-lg font-bold text-gray-900">الخطوة 1: التحقق من الهوية وبيانات الطالب</h3>
+                            <p class="text-xs text-slateui-muted mt-1">يرجى تعبئة جميع الحقول المطلوبة بدقة كما في السجل المدني.</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-800 mb-1.5">اسم ولي الأمر الرباعي <span class="text-red-600">*</span></label>
+                                <input type="text" id="parentName" class="clean-input" placeholder="مثال: محمد بن سعد العتيبي">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-800 mb-1.5">رقم الهوية الوطنية / الإقامة <span class="text-red-600">*</span></label>
+                                <input type="text" id="nationalId" inputmode="numeric" maxlength="10" dir="ltr" class="clean-input text-right" placeholder="1XXXXXXXXX">
+                                <p id="nationalIdFeedback" class="text-xs text-slateui-muted mt-1">10 أرقام تبدأ بـ 1 (هوية وطنية) أو 2 (إقامة)</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-800 mb-1.5">رقم الجوال السعودي <span class="text-red-600">*</span></label>
+                                <input type="tel" id="parentPhone" inputmode="numeric" maxlength="10" dir="ltr" class="clean-input text-right" placeholder="05XXXXXXXX">
+                                <p id="phoneFeedback" class="text-xs text-slateui-muted mt-1">10 أرقام تبدأ بـ 05 لإرسال رمز التحقق</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-800 mb-1.5">صلة القرابة <span class="text-red-600">*</span></label>
+                                <select id="relation" class="clean-input">
+                                    <option value="أب">أب</option>
+                                    <option value="أم">أم</option>
+                                    <option value="أخ">أخ</option>
+                                    <option value="ولي أمر شرعي">ولي أمر شرعي / مفوّض</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="pt-4 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-3 gap-5">
+                            <div class="sm:col-span-3 md:col-span-1">
+                                <label class="block text-sm font-semibold text-gray-800 mb-1.5">اسم الطالب الرباعي <span class="text-red-600">*</span></label>
+                                <input type="text" id="studentName" class="clean-input" placeholder="اسم الطالب الكامل">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-800 mb-1.5">الصف الدراسي <span class="text-red-600">*</span></label>
+                                <select id="studentGrade" class="clean-input">
+                                    <option value="أول">الأول متوسط</option>
+                                    <option value="ثاني">الثاني متوسط</option>
+                                    <option value="ثالث" selected>الثالث متوسط</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-800 mb-1.5">الفصل <span class="text-red-600">*</span></label>
+                                <select id="studentClass" class="clean-input">
+                                    <option value="أول">أول</option>
+                                    <option value="ثاني">ثاني</option>
+                                    <option value="ثالث">ثالث</option>
+                                    <option value="رابع">رابع</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="step1Error" class="hidden p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700 font-medium"></div>
+
+                        <div class="flex justify-end pt-2">
+                            <button type="button" onclick="goToStep(2)" class="w-full sm:w-auto px-8 py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl text-base transition">
+                                التالي: تفاصيل الاستئذان
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: Leave Details & Proof Attachment -->
+                    <div id="formStep2" class="hidden space-y-6">
+                        <div class="border-b border-gray-100 pb-3">
+                            <h3 class="text-lg font-bold text-gray-900">الخطوة 2: تفاصيل الاستئذان والمرفقات</h3>
+                            <p class="text-xs text-slateui-muted mt-1">حدد سبب الاستئذان وتاريخ ووقت الخروج المطلوب مع إمكانية إرفاق صورة العذر.</p>
+                        </div>
+
+                        <!-- Leave Details -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-800 mb-1.5">سبب الاستئذان <span class="text-red-600">*</span></label>
+                                <select id="leaveReason" class="clean-input">
+                                    <option value="موعد طبي">موعد طبي</option>
+                                    <option value="ظرف عائلي">ظرف عائلي</option>
+                                    <option value="مراجعة رسمية">مراجعة رسمية</option>
+                                    <option value="أخرى">أخرى</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-800 mb-1.5">تاريخ الاستئذان <span class="text-red-600">*</span></label>
+                                <input type="date" id="leaveDate" class="clean-input">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-800 mb-1.5">وقت الخروج المطلوب <span class="text-red-600">*</span></label>
+                                <input type="time" id="exitTime" value="10:30" class="clean-input">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-800 mb-1.5">ملاحظات إضافية (اختياري)</label>
+                            <textarea id="leaveNotes" rows="2" class="clean-input" placeholder="مثال: اسم المستشفى أو أي تفاصيل أخرى تهم الإدارة..."></textarea>
+                        </div>
+
+                        <!-- Lightweight Auto-Compressed Image Attachment -->
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-800 mb-1.5">إرفاق صورة العذر أو الموعد (اختياري)</label>
+                            <label for="proofFile" class="flex items-center justify-center gap-3 p-4 border-2 border-dashed border-gray-300 rounded-xl bg-gray-50 hover:bg-gray-100 cursor-pointer transition">
+                                <svg class="w-6 h-6 text-gray-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16v-8m0 0l-3 3m3-3l3 3M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+                                <span id="proofLabel" class="text-sm font-medium text-gray-700">اضغط لاختيار صورة (سيتم ضغطها تلقائياً لتسريع الإرسال)</span>
+                                <input id="proofFile" type="file" accept="image/*" class="hidden" onchange="compressAndPreviewImage(this)">
+                            </label>
+                            <div id="proofPreviewWrap" class="hidden mt-3 flex items-center justify-between p-3 bg-white border border-gray-200 rounded-xl">
+                                <div class="flex items-center gap-3">
+                                    <img id="proofPreviewImg" class="w-14 h-14 object-cover rounded-lg border border-gray-200" alt="صورة العذر">
+                                    <div>
+                                        <p id="proofPreviewName" class="text-xs font-bold text-gray-800"></p>
+                                        <p class="text-[11px] text-emerald-700">تم ضغط الصورة وتجهيزها</p>
+                                    </div>
+                                </div>
+                                <button type="button" onclick="clearProofImage()" class="text-xs font-semibold text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-lg">حذف</button>
+                            </div>
+                        </div>
+
+                        <div id="step2Error" class="hidden p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700 font-medium"></div>
+
+                        <div class="flex flex-col-reverse sm:flex-row justify-between gap-3 pt-2">
+                            <button type="button" onclick="goToStep(1)" class="px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold rounded-xl text-base transition">
+                                رجوع للسابق
+                            </button>
+                            <button type="button" onclick="goToStep(3)" class="px-8 py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl text-base transition">
+                                التالي: التوقيع الإلكتروني
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- STEP 3: Electronic Signature & Declaration -->
+                    <div id="formStep3" class="hidden space-y-6">
+                        <div class="border-b border-gray-100 pb-3">
+                            <h3 class="text-lg font-bold text-gray-900">الخطوة 3: التوقيع الإلكتروني والإقرار الرسمي</h3>
+                            <p class="text-xs text-slateui-muted mt-1">وقّع بإصبعك (على الجوال) أو بالماوس داخل المربع أدناه.</p>
+                        </div>
+
+                        <!-- Quick Summary -->
+                        <div id="step3Summary" class="p-4 bg-gray-50 border border-gray-200 rounded-xl grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs"></div>
+
+                        <!-- Signature Pad -->
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-sm font-bold text-gray-800">مربع التوقيع الإلكتروني <span class="text-red-600">*</span></label>
+                                <button type="button" onclick="clearSignaturePad()" class="text-xs font-semibold text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-lg border border-red-200 transition">
+                                    مسح وإعادة التوقيع
+                                </button>
+                            </div>
+                            <div class="border-2 border-gray-300 rounded-2xl overflow-hidden bg-white">
+                                <canvas id="signatureCanvas" class="w-full h-48 block"></canvas>
+                            </div>
+                            <p class="text-xs text-slateui-muted">ارسم توقيعك بوضوح داخل الإطار الأبيض أعلاه.</p>
+                        </div>
+
+                        <!-- Declaration Checkbox -->
+                        <label class="flex items-start gap-3 p-4 bg-primary-light border border-primary-border rounded-xl cursor-pointer">
+                            <input type="checkbox" id="declarationCheck" class="w-5 h-5 mt-0.5 accent-primary rounded cursor-pointer shrink-0">
+                            <span class="text-sm font-medium text-gray-900 leading-relaxed">
+                                أقر بأن جميع البيانات المدخلة صحيحة، وأتحمل كامل المسؤولية عن استلام الطالب في الوقت المحدد بعد اعتماد الطلب.
+                            </span>
+                        </label>
+
+                        <div id="step3Error" class="hidden p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700 font-medium"></div>
+
+                        <div class="flex flex-col-reverse sm:flex-row justify-between gap-3 pt-2">
+                            <button type="button" onclick="goToStep(2)" class="px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold rounded-xl text-base transition">
+                                رجوع للسابق
+                            </button>
+                            <button type="submit" id="btnSubmitFinal" class="px-8 py-3.5 bg-primary hover:bg-primary-hover text-white font-bold rounded-xl text-base transition">
+                                إرسال الطلب رسمياً
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- PUBLIC TAB: TRACK REQUEST -->
+            <div id="publicTabTrack" class="hidden bg-white border border-slateui-border rounded-2xl p-5 sm:p-8 space-y-5">
+                <div>
+                    <h3 class="text-lg font-bold text-gray-900">الاستعلام عن حالة طلب استئذان</h3>
+                    <p class="text-sm text-slateui-muted mt-1">أدخل رقم الطلب (مثال: SC-1050) أو رقم الهوية الوطنية لولي الأمر.</p>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <input type="text" id="trackInput" class="clean-input flex-grow" placeholder="رقم الطلب أو رقم الهوية الوطنية (10 أرقام)...">
+                    <button type="button" onclick="runPublicTrack()" class="px-7 py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl text-sm shrink-0 transition">
+                        استعلام
+                    </button>
+                </div>
+                <div id="trackResults" class="space-y-4 pt-2">
+                    <p class="text-center py-8 text-sm text-gray-400">أدخل رقم الطلب أو الهوية بالأعلى لعرض النتيجة وتصريح الخروج.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===============================================================
+             VIEW 2: ADMIN LOGIN (No hints exposing the password)
+             =============================================================== -->
+        <section id="viewAdminLogin" class="hidden max-w-md mx-auto py-10">
+            <div class="bg-white border border-slateui-border rounded-2xl p-6 sm:p-8 space-y-5 shadow-sm">
+                <div class="text-center space-y-1">
+                    <div class="w-12 h-12 rounded-xl bg-gray-100 text-primary flex items-center justify-center mx-auto mb-3">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                    </div>
+                    <h2 class="text-xl font-bold text-gray-900">دخول إدارة المدرسة</h2>
+                    <p class="text-xs text-slateui-muted">مخصصة لوكيل شؤون الطلاب فقط</p>
+                </div>
+
+                <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1.5">رمز الوصول للوحة</label>
+                        <div class="relative">
+                            <input type="password" id="adminPinInput" required autocomplete="current-password" class="clean-input pl-11 text-center" placeholder="أدخل رمز الوصول">
+                            <button type="button" onclick="togglePinEye()" title="إظهار / إخفاء" class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500 hover:text-gray-800">
+                                <svg id="eyeIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <p id="loginError" class="hidden text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg p-2.5 text-center">
+                        رمز الوصول غير صحيح.
+                    </p>
+                    <button type="submit" class="w-full py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl text-sm transition">
+                        دخول إلى لوحة التحكم
+                    </button>
+                    <button type="button" onclick="switchView('public')" class="w-full py-2 text-xs font-semibold text-gray-500 hover:text-gray-800">
+                        العودة إلى بوابة ولي الأمر
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- ===============================================================
+             VIEW 3: ADMIN DASHBOARD (خفيفة، سريعة، بدون رسوم بيانية ثقيلة)
+             =============================================================== -->
+        <section id="viewAdminDashboard" class="hidden space-y-6">
+            <!-- Header -->
+            <div class="bg-white border border-slateui-border rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-gray-900">لوحة تحكم وكيل شؤون الطلاب</h2>
+                    <p class="text-xs text-slateui-muted mt-0.5">مراجعة الطلبات، التحقق من الهوية والتوقيع، واعتماد تصاريح الخروج</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex bg-gray-100 p-1 rounded-lg border border-gray-200">
+                        <button type="button" id="admTabRequests" onclick="switchAdminTab('requests')" class="px-3.5 py-1.5 text-xs font-bold rounded-md bg-white text-gray-900 shadow-sm">الطلبات</button>
+                        <button type="button" id="admTabSettings" onclick="switchAdminTab('settings')" class="px-3.5 py-1.5 text-xs font-bold rounded-md text-gray-600">الإعدادات</button>
+                    </div>
+                    <button type="button" onclick="exportCSV()" class="px-3.5 py-2 text-xs font-semibold bg-primary-light text-primary border border-primary-border rounded-lg hover:bg-emerald-100 transition">
+                        تصدير CSV
+                    </button>
+                    <button type="button" onclick="lockAdmin()" class="px-3.5 py-2 text-xs font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-lg transition">
+                        قفل اللوحة
+                    </button>
+                </div>
+            </div>
+
+            <!-- Admin Tab: Requests -->
+            <div id="adminTabRequests" class="space-y-5">
+                <!-- Fast Lightweight KPIs -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div class="bg-white border border-slateui-border rounded-xl p-4">
+                        <span class="text-xs font-medium text-slateui-muted">إجمالي الطلبات</span>
+                        <p id="statTotal" class="text-2xl font-bold text-gray-900 mt-1">0</p>
+                    </div>
+                    <div class="bg-white border border-amber-200 rounded-xl p-4">
+                        <span class="text-xs font-medium text-amber-700">قيد المراجعة</span>
+                        <p id="statPending" class="text-2xl font-bold text-amber-700 mt-1">0</p>
+                    </div>
+                    <div class="bg-white border border-emerald-200 rounded-xl p-4">
+                        <span class="text-xs font-medium text-emerald-700">مقبول</span>
+                        <p id="statApproved" class="text-2xl font-bold text-emerald-700 mt-1">0</p>
+                    </div>
+                    <div class="bg-white border border-red-200 rounded-xl p-4">
+                        <span class="text-xs font-medium text-red-700">مرفوض</span>
+                        <p id="statRejected" class="text-2xl font-bold text-red-700 mt-1">0</p>
+                    </div>
+                </div>
+
+                <!-- Filters & Table -->
+                <div class="bg-white border border-slateui-border rounded-2xl overflow-hidden">
+                    <div class="p-4 border-b border-gray-200 bg-gray-50 flex flex-col sm:flex-row gap-3">
+                        <input type="text" id="adminSearchInput" oninput="renderAdminTable()" class="clean-input flex-grow !py-2 !text-sm" placeholder="بحث باسم الطالب، رقم الهوية، أو رقم الطلب...">
+                        <select id="adminGradeFilter" onchange="renderAdminTable()" class="clean-input sm:w-44 !py-2 !text-sm">
+                            <option value="all">جميع الصفوف والفصول</option>
+                            <optgroup label="الأول متوسط">
+                                <option value="أول أول">أول أول</option>
+                                <option value="أول ثاني">أول ثاني</option>
+                                <option value="أول ثالث">أول ثالث</option>
+                                <option value="أول رابع">أول رابع</option>
+                            </optgroup>
+                            <optgroup label="الثاني متوسط">
+                                <option value="ثاني أول">ثاني أول</option>
+                                <option value="ثاني ثاني">ثاني ثاني</option>
+                                <option value="ثاني ثالث">ثاني ثالث</option>
+                                <option value="ثاني رابع">ثاني رابع</option>
+                            </optgroup>
+                            <optgroup label="الثالث متوسط">
+                                <option value="ثالث أول">ثالث أول</option>
+                                <option value="ثالث ثاني">ثالث ثاني</option>
+                                <option value="ثالث ثالث">ثالث ثالث</option>
+                                <option value="ثالث رابع">ثالث رابع</option>
+                            </optgroup>
+                        </select>
+                        <select id="adminStatusFilter" onchange="renderAdminTable()" class="clean-input sm:w-40 !py-2 !text-sm">
+                            <option value="all">جميع الحالات</option>
+                            <option value="pending">قيد المراجعة</option>
+                            <option value="approved">مقبول</option>
+                            <option value="rejected">مرفوض</option>
+                        </select>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-sm">
+                            <thead class="bg-gray-100 text-gray-600 text-xs border-b border-gray-200">
+                                <tr>
+                                    <th class="py-3 px-4 font-bold">رقم الطلب</th>
+                                    <th class="py-3 px-4 font-bold">الطالب والصف</th>
+                                    <th class="py-3 px-4 font-bold">ولي الأمر / الهوية</th>
+                                    <th class="py-3 px-4 font-bold">التاريخ والوقت</th>
+                                    <th class="py-3 px-4 font-bold">الحالة</th>
+                                    <th class="py-3 px-4 font-bold text-center">إجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminTableBody" class="divide-y divide-gray-200"></tbody>
+                        </table>
+                    </div>
+                    <div id="adminEmptyMsg" class="hidden py-10 text-center text-sm text-gray-400">
+                        لا توجد طلبات مطابقة للبحث.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Tab: Settings -->
+            <div id="adminTabSettings" class="hidden max-w-xl bg-white border border-slateui-border rounded-2xl p-6 space-y-5">
+                <h3 class="text-base font-bold text-gray-900 border-b border-gray-100 pb-3">إعدادات المدرسة والنظام</h3>
+                <form onsubmit="saveSettings(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">اسم المدرسة</label>
+                        <input type="text" id="setSchoolName" required class="clean-input">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">العام / الفصل الدراسي</label>
+                        <input type="text" id="setTerm" required class="clean-input">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">رقم واتساب المدرسة لاستقبال الإشعارات</label>
+                        <input type="tel" id="setWhatsapp" dir="ltr" required class="clean-input text-right" placeholder="9665XXXXXXXX">
+                        <p class="text-xs text-slateui-muted mt-1">اكتب الرقم بالصيغة الدولية بدون علامة + (مثال: 966500000000)</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">رمز الوصول للوحة الإدارة</label>
+                        <input type="text" id="setPin" required minlength="6" class="clean-input">
+                    </div>
+                    <button type="submit" class="px-6 py-2.5 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl text-sm transition">
+                        حفظ الإعدادات
+                    </button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- Calm Footer -->
+    <footer class="bg-white border-t border-slateui-border py-4 mt-auto text-center text-xs text-slateui-muted no-print">
+        <span id="footerSchoolName">متوسطة شهار</span> — نظام استئذان الطلاب الإلكتروني
+    </footer>
+
+    <!-- ===============================================================
+         MODAL: SUBMISSION SUCCESS (With Official WhatsApp Notification)
+         =============================================================== -->
+    <div id="successModal" class="fixed inset-0 bg-black/40 z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 text-center space-y-4 border border-gray-200 shadow-lg">
+            <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            </div>
+            <h3 class="text-lg font-bold text-gray-900">تم استلام طلب الاستئذان بنجاح</h3>
+            <p class="text-sm text-gray-600">احتفظ برقم الطلب التالي لمتابعة حالة الاعتماد أو طباعة التصريح:</p>
+            <div class="bg-primary-light border border-dashed border-primary rounded-xl py-3">
+                <span id="successRefId" class="text-2xl font-bold text-primary tracking-wider"></span>
+            </div>
+            <div id="successSummaryBox" class="text-right text-xs bg-gray-50 border border-gray-200 rounded-xl p-3 space-y-1.5 text-gray-700"></div>
+            <a id="whatsappNotifyBtn" href="#" target="_blank" rel="noopener noreferrer" class="w-full py-3 bg-[#128C7E] hover:bg-[#0E7266] text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.42 1.3-1.96 1.38-.51.08-1.15.11-1.86-.11-.43-.14-.98-.32-1.69-.62-2.97-1.28-4.91-4.28-5.06-4.48-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.6-.37.8-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.24.59.84 2.04.91 2.19.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.18-.31.4-.44.54-.15.15-.3.31-.13.61.17.3.77 1.27 1.65 2.06 1.13 1.01 2.09 1.32 2.39 1.47.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.34.07.12.07.72-.17 1.4z"/></svg>
+                <span>إرسال إشعار الطلب عبر واتساب المدرسة</span>
+            </a>
+            <div class="flex gap-2 pt-1">
+                <button type="button" onclick="copyText(lastRefId, 'تم نسخ رقم الطلب')" class="flex-1 py-2.5 bg-primary text-white rounded-xl text-sm font-semibold">نسخ الرقم</button>
+                <button type="button" onclick="goTrackAfterSubmit()" class="flex-1 py-2.5 bg-gray-100 text-gray-800 rounded-xl text-sm font-semibold">متابعة الطلب</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===============================================================
+         MODAL: ADMIN REQUEST DETAILS (Shows ID, OTP status, Proof & Signature)
+         =============================================================== -->
+    <div id="detailsModal" class="fixed inset-0 bg-black/40 z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-gray-200 shadow-xl">
+            <div class="sticky top-0 bg-white border-b border-gray-200 px-5 py-3.5 flex items-center justify-between">
+                <h3 class="font-bold text-gray-900">تفاصيل طلب الاستئذان <span id="detRefId" class="text-primary"></span></h3>
+                <button type="button" onclick="closeModal('detailsModal')" class="text-gray-500 hover:text-gray-900 text-xl leading-none">&times;</button>
+            </div>
+            <div id="detailsBody" class="p-5 space-y-4 text-sm"></div>
+            <div class="p-4 border-t border-gray-200 bg-gray-50 flex flex-wrap justify-between gap-2">
+                <div class="flex gap-2" id="detailsActions"></div>
+                <button type="button" onclick="closeModal('detailsModal')" class="px-4 py-2 text-xs font-semibold bg-white border border-gray-300 rounded-lg text-gray-700">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===============================================================
+         MODAL: OFFICIAL A4 PRINTABLE EXIT PASS
+         =============================================================== -->
+    <div id="printModal" class="fixed inset-0 bg-black/40 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-xl printable-area">
+            <div class="p-4 border-b border-gray-200 flex items-center justify-between no-print">
+                <span class="text-sm font-bold text-gray-800">معاينة تصريح خروج طالب رسمي</span>
+                <button type="button" onclick="closeModal('printModal')" class="text-gray-500 hover:text-gray-900 text-xl">&times;</button>
+            </div>
+            <div id="printContent" class="p-6 sm:p-8 space-y-5 bg-white"></div>
+            <div class="p-4 bg-gray-50 border-t border-gray-200 flex justify-end gap-2 no-print">
+                <button type="button" onclick="closeModal('printModal')" class="px-4 py-2 text-xs font-semibold bg-white border border-gray-300 rounded-lg text-gray-700">إغلاق</button>
+                <button type="button" onclick="window.print()" class="px-5 py-2 text-xs font-bold bg-primary text-white rounded-lg">طباعة التصريح (A4)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===============================================================
+         MODAL: SHARE PUBLIC LINK & QR
+         =============================================================== -->
+    <div id="shareModal" class="fixed inset-0 bg-black/40 z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center space-y-4 shadow-xl">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-gray-900">مشاركة رابط البوابة العامة</h3>
+                <button type="button" onclick="closeModal('shareModal')" class="text-gray-500 text-xl">&times;</button>
+            </div>
+            <div id="qrBox" class="inline-flex p-3 border border-gray-200 rounded-xl bg-white"></div>
+            <p class="text-xs text-slateui-muted">امسح الرمز بكاميرا الجوال لفتح نموذج الاستئذان مباشرة</p>
+            <input id="shareUrlInput" type="text" readonly dir="ltr" class="clean-input !py-2 !text-xs bg-gray-50">
+            <button type="button" onclick="copyText(window.location.href, 'تم نسخ رابط البوابة العامة')" class="w-full py-2.5 bg-primary text-white rounded-xl text-sm font-semibold">
+                نسخ الرابط العام
+            </button>
+        </div>
+    </div>
+
+    <!-- Lightweight Toast -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-2.5 rounded-xl bg-gray-900 text-white text-sm font-medium shadow-lg no-print"></div>
+
+    <!-- ===============================================================
+         APPLICATION LOGIC (Lightweight, Zero Lag, Reliable Cloud Sync)
+         =============================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'school-leave-v2';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // Global State
+        let db = null;
+        let currentUser = null;
+        let requests = [];
+        let settings = {
+            schoolName: 'متوسطة شهار',
+            term: 'الفصل الدراسي الثاني 1448هـ',
+            schoolWhatsapp: '966500000000',
+            adminPin: 'G@a@c@88829'
+        };
+        let isAdmin = false;
+        let compressedProofDataUrl = '';
+        let compressedProofName = '';
+        let lastRefId = '';
+        let hasDrawnSignature = false;
+
+        // Expose handlers globally
+        Object.assign(window, {
+            switchView, switchPublicTab, handleAdminNav, handleAdminLogin, togglePinEye,
+            lockAdmin, switchAdminTab, goToStep,
+            compressAndPreviewImage, clearProofImage, clearSignaturePad,
+            runPublicTrack, renderAdminTable, openDetailsModal, setRequestStatus,
+            removeRequest, openPrintPass, openShareModal, closeModal,
+            copyText, goTrackAfterSubmit, saveSettings, exportCSV
+        });
+
+        // Initialization
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('leaveDate').value = new Date().toISOString().split('T')[0];
+            setupLiveValidators();
+            initSignaturePad();
+            initCloudStorage();
+        });
+
+        async function initCloudStorage() {
+            const ind = document.getElementById('syncIndicator');
+            if (!firebaseConfig) {
+                ind.textContent = 'جاهز';
+                return;
+            }
+            try {
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                db = getFirestore(app);
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                ind.textContent = 'متصل سحابياً';
+
+                // Load settings quietly
+                const sRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'config');
+                const sSnap = await getDoc(sRef);
+                if (sSnap.exists()) {
+                    settings = { ...settings, ...sSnap.data() };
+                }
+                applySettings();
+
+                // Listen to requests
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'leave_requests_v2');
+                onSnapshot(colRef, (snap) => {
+                    requests = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+                    requests.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                    updateCounts();
+                    if (isAdmin) renderAdminTable();
+                }, () => {
+                    ind.textContent = 'غير متصل';
+                });
+            } catch (e) {
+                ind.textContent = 'جاهز';
+            }
+        }
+
+        function applySettings() {
+            document.getElementById('headerSchoolName').textContent = settings.schoolName;
+            document.getElementById('headerTerm').textContent = settings.term;
+            document.getElementById('footerSchoolName').textContent = settings.schoolName;
+            document.getElementById('setSchoolName').value = settings.schoolName;
+            document.getElementById('setTerm').value = settings.term;
+            document.getElementById('setWhatsapp').value = settings.schoolWhatsapp || '966500000000';
+            document.getElementById('setPin').value = settings.adminPin;
+        }
+
+        function updateCounts() {
+            const pending = requests.filter(r => r.status === 'pending').length;
+            const badge = document.getElementById('pendingNavBadge');
+            badge.textContent = pending;
+            badge.classList.toggle('hidden', pending === 0);
+
+            document.getElementById('statTotal').textContent = requests.length;
+            document.getElementById('statPending').textContent = pending;
+            document.getElementById('statApproved').textContent = requests.filter(r => r.status === 'approved').length;
+            document.getElementById('statRejected').textContent = requests.filter(r => r.status === 'rejected').length;
+        }
+
+        // Live Validators for National ID & Phone
+        function setupLiveValidators() {
+            const nid = document.getElementById('nationalId');
+            const nidMsg = document.getElementById('nationalIdFeedback');
+            nid.addEventListener('input', () => {
+                nid.value = nid.value.replace(/\D/g, '').slice(0, 10);
+                if (/^[12]\d{9}$/.test(nid.value)) {
+                    nidMsg.textContent = 'رقم الهوية صحيح ✓';
+                    nidMsg.className = 'text-xs text-emerald-700 font-medium mt-1';
+                } else {
+                    nidMsg.textContent = '10 أرقام تبدأ بـ 1 (هوية وطنية) أو 2 (إقامة)';
+                    nidMsg.className = 'text-xs text-slateui-muted mt-1';
+                }
+            });
+
+            const ph = document.getElementById('parentPhone');
+            const phMsg = document.getElementById('phoneFeedback');
+            ph.addEventListener('input', () => {
+                ph.value = ph.value.replace(/\D/g, '').slice(0, 10);
+                if (/^05\d{8}$/.test(ph.value)) {
+                    phMsg.textContent = 'رقم الجوال صحيح ✓';
+                    phMsg.className = 'text-xs text-emerald-700 font-medium mt-1';
+                } else {
+                    phMsg.textContent = '10 أرقام تبدأ بـ 05';
+                    phMsg.className = 'text-xs text-slateui-muted mt-1';
+                }
+            });
+        }
+
+        // Step Navigation
+        function goToStep(step) {
+            hideErr('step1Error');
+            hideErr('step2Error');
+            hideErr('step3Error');
+
+            if (step === 2) {
+                const pName = document.getElementById('parentName').value.trim();
+                const nid = document.getElementById('nationalId').value.trim();
+                const ph = document.getElementById('parentPhone').value.trim();
+                const sName = document.getElementById('studentName').value.trim();
+
+                if (!pName || !sName) return showErr('step1Error', 'يرجى كتابة اسم ولي الأمر واسم الطالب.');
+                if (!/^[12]\d{9}$/.test(nid)) return showErr('step1Error', 'رقم الهوية الوطنية يجب أن يكون 10 أرقام ويبدأ بـ 1 أو 2.');
+                if (!/^05\d{8}$/.test(ph)) return showErr('step1Error', 'رقم الجوال السعودي يجب أن يكون 10 أرقام ويبدأ بـ 05.');
+            }
+
+            if (step === 3) {
+                if (!document.getElementById('leaveDate').value || !document.getElementById('exitTime').value) {
+                    return showErr('step2Error', 'يرجى تحديد تاريخ ووقت الخروج المطلوب.');
+                }
+                const summary = document.getElementById('step3Summary');
+                summary.innerHTML = `
+                    <div><span class="text-gray-500 block">الطالب</span><strong>${esc(document.getElementById('studentName').value)}</strong></div>
+                    <div><span class="text-gray-500 block">ولي الأمر</span><strong>${esc(document.getElementById('parentName').value)}</strong></div>
+                    <div><span class="text-gray-500 block">رقم الهوية</span><strong dir="ltr">${esc(document.getElementById('nationalId').value)}</strong></div>
+                    <div><span class="text-gray-500 block">وقت الخروج</span><strong>${document.getElementById('leaveDate').value} | ${document.getElementById('exitTime').value}</strong></div>
+                `;
+            }
+
+            [1, 2, 3].forEach(n => {
+                document.getElementById(`formStep${n}`).classList.toggle('hidden', n !== step);
+                const ind = document.getElementById(`stepIndicator${n}`).querySelector('span:first-child');
+                if (n <= step) {
+                    ind.className = 'w-8 h-8 rounded-full bg-primary text-white text-sm font-bold flex items-center justify-center';
+                } else {
+                    ind.className = 'w-8 h-8 rounded-full bg-gray-200 text-gray-600 text-sm font-bold flex items-center justify-center';
+                }
+            });
+
+            if (step === 3) {
+                setTimeout(resizeSignatureCanvas, 50);
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Auto-compress image to prevent lag
+        function compressAndPreviewImage(input) {
+            const file = input.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxW = 800;
+                    const scale = Math.min(1, maxW / img.width);
+                    const c = document.createElement('canvas');
+                    c.width = img.width * scale;
+                    c.height = img.height * scale;
+                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                    compressedProofDataUrl = c.toDataURL('image/jpeg', 0.65);
+                    compressedProofName = file.name;
+                    document.getElementById('proofPreviewImg').src = compressedProofDataUrl;
+                    document.getElementById('proofPreviewName').textContent = file.name;
+                    document.getElementById('proofLabel').textContent = file.name;
+                    document.getElementById('proofPreviewWrap').classList.remove('hidden');
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearProofImage() {
+            compressedProofDataUrl = '';
+            compressedProofName = '';
+            document.getElementById('proofFile').value = '';
+            document.getElementById('proofPreviewWrap').classList.add('hidden');
+            document.getElementById('proofLabel').textContent = 'اضغط لاختيار صورة (سيتم ضغطها تلقائياً لتسريع الإرسال)';
+        }
+
+        // Smooth Finger/Mouse Signature Pad
+        let sigCanvas, sigCtx, drawing = false;
+        function initSignaturePad() {
+            sigCanvas = document.getElementById('signatureCanvas');
+            sigCtx = sigCanvas.getContext('2d');
+
+            const getPos = (e) => {
+                const rect = sigCanvas.getBoundingClientRect();
+                const point = e.touches ? e.touches[0] : e;
+                return { x: point.clientX - rect.left, y: point.clientY - rect.top };
+            };
+
+            const start = (e) => {
+                e.preventDefault();
+                drawing = true;
+                hasDrawnSignature = true;
+                const p = getPos(e);
+                sigCtx.beginPath();
+                sigCtx.moveTo(p.x, p.y);
+            };
+            const move = (e) => {
+                if (!drawing) return;
+                e.preventDefault();
+                const p = getPos(e);
+                sigCtx.lineTo(p.x, p.y);
+                sigCtx.stroke();
+            };
+            const stop = () => { drawing = false; };
+
+            sigCanvas.addEventListener('mousedown', start);
+            sigCanvas.addEventListener('mousemove', move);
+            window.addEventListener('mouseup', stop);
+
+            sigCanvas.addEventListener('touchstart', start, { passive: false });
+            sigCanvas.addEventListener('touchmove', move, { passive: false });
+            window.addEventListener('touchend', stop);
+        }
+
+        function resizeSignatureCanvas() {
+            const rect = sigCanvas.getBoundingClientRect();
+            if (rect.width === 0) return;
+            sigCanvas.width = rect.width;
+            sigCanvas.height = rect.height;
+            sigCtx.strokeStyle = '#111827';
+            sigCtx.lineWidth = 2.5;
+            sigCtx.lineCap = 'round';
+            sigCtx.lineJoin = 'round';
+            hasDrawnSignature = false;
+        }
+
+        function clearSignaturePad() {
+            sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+            hasDrawnSignature = false;
+        }
+
+        // Submit Final Request
+        document.getElementById('leaveRequestForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideErr('step3Error');
+            if (!hasDrawnSignature) return showErr('step3Error', 'يرجى التوقيع بإصبعك داخل مربع التوقيع الإلكتروني.');
+            if (!document.getElementById('declarationCheck').checked) return showErr('step3Error', 'يرجى الموافقة على الإقرار قبل الإرسال.');
+
+            const btn = document.getElementById('btnSubmitFinal');
+            btn.disabled = true;
+            btn.textContent = 'جاري الإرسال...';
+
+            const refId = `SC-${Math.floor(1000 + Math.random() * 9000)}`;
+            const selectedGrade = document.getElementById('studentGrade').value;
+            const selectedClass = document.getElementById('studentClass').value;
+            const record = {
+                id: refId,
+                parentName: document.getElementById('parentName').value.trim(),
+                nationalId: document.getElementById('nationalId').value.trim(),
+                parentPhone: document.getElementById('parentPhone').value.trim(),
+                relation: document.getElementById('relation').value,
+                studentName: document.getElementById('studentName').value.trim(),
+                grade: `${selectedGrade} ${selectedClass}`,
+                className: selectedClass,
+                reason: document.getElementById('leaveReason').value,
+                date: document.getElementById('leaveDate').value,
+                exitTime: document.getElementById('exitTime').value,
+                notes: document.getElementById('leaveNotes').value.trim(),
+                proofDataUrl: compressedProofDataUrl,
+                signatureDataUrl: sigCanvas.toDataURL('image/png'),
+                status: 'pending',
+                adminNote: '',
+                createdAt: Date.now()
+            };
+
+            try {
+                if (db && currentUser) {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'leave_requests_v2', refId), record);
+                } else {
+                    requests.unshift(record);
+                    updateCounts();
+                }
+                lastRefId = refId;
+                document.getElementById('successRefId').textContent = `#${refId}`;
+                document.getElementById('successSummaryBox').innerHTML = `
+                    <div><strong>الطالب:</strong> ${esc(record.studentName)} (${esc(record.grade)})</div>
+                    <div><strong>تاريخ ووقت الخروج:</strong> ${record.date} الساعة ${record.exitTime}</div>
+                    <div><strong>سبب الاستئذان:</strong> ${esc(record.reason)}</div>
+                `;
+                const waNumber = String(settings.schoolWhatsapp || '966500000000').replace(/\D/g, '');
+                const waText = `السلام عليكم، تم تقديم طلب استئذان طالب عبر بوابة ${settings.schoolName}:\n- رقم الطلب: #${record.id}\n- اسم الطالب: ${record.studentName}\n- الصف والفصل: ${record.grade}\n- ولي الأمر: ${record.parentName}\n- تاريخ ووقت الخروج: ${record.date} | ${record.exitTime}\n- السبب: ${record.reason}\nأرجو اعتماد الطلب وشكراً لكم.`;
+                document.getElementById('whatsappNotifyBtn').href = `https://wa.me/${waNumber}?text=${encodeURIComponent(waText)}`;
+                openModal('successModal');
+                resetPublicForm();
+            } catch (err) {
+                showErr('step3Error', 'حدث خطأ أثناء حفظ الطلب، يرجى المحاولة مجدداً.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'إرسال الطلب رسمياً';
+            }
+        });
+
+        function resetPublicForm() {
+            document.getElementById('leaveRequestForm').reset();
+            document.getElementById('leaveDate').value = new Date().toISOString().split('T')[0];
+            clearProofImage();
+            clearSignaturePad();
+            goToStep(1);
+        }
+
+        // Public Tracking
+        function runPublicTrack() {
+            const q = document.getElementById('trackInput').value.trim().replace('#', '').toUpperCase();
+            const box = document.getElementById('trackResults');
+            if (!q) return toast('أدخل رقم الطلب أو رقم الهوية');
+            const matches = requests.filter(r => r.id.toUpperCase() === q || r.nationalId === q);
+            if (!matches.length) {
+                box.innerHTML = `<p class="text-center py-6 text-sm text-gray-500 bg-gray-50 rounded-xl border border-gray-200">لم يتم العثور على طلب مطابق.</p>`;
+                return;
+            }
+            box.innerHTML = matches.map(r => `
+                <div class="p-4 border border-gray-200 rounded-xl bg-gray-50 space-y-3">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="text-xs font-bold text-primary">#${r.id}</span>
+                            <h4 class="font-bold text-gray-900">${esc(r.studentName)}</h4>
+                            <p class="text-xs text-gray-500">الصف: ${esc(r.grade)}</p>
+                        </div>
+                        ${statusBadge(r.status)}
+                    </div>
+                    <div class="text-xs text-gray-600 flex flex-wrap gap-4">
+                        <span>التاريخ: <strong>${r.date}</strong></span>
+                        <span>الخروج: <strong>${r.exitTime}</strong></span>
+                        <span>السبب: <strong>${esc(r.reason)}</strong></span>
+                    </div>
+                    ${r.adminNote ? `<p class="text-xs bg-white p-2.5 rounded-lg border border-gray-200"><strong>ملاحظة الإدارة:</strong> ${esc(r.adminNote)}</p>` : ''}
+                    ${r.status === 'approved' ? `<button type="button" onclick="openPrintPass('${r.id}')" class="w-full py-2.5 bg-primary text-white rounded-xl text-xs font-bold">طباعة تصريح خروج الطالب (A4)</button>` : ''}
+                </div>
+            `).join('');
+        }
+
+        // Admin Login & Views
+        function handleAdminNav() { switchView(isAdmin ? 'admin' : 'login'); }
+        function switchView(v) {
+            document.getElementById('viewPublic').classList.toggle('hidden', v !== 'public');
+            document.getElementById('viewAdminLogin').classList.toggle('hidden', v !== 'login');
+            document.getElementById('viewAdminDashboard').classList.toggle('hidden', v !== 'admin');
+            document.getElementById('navBtnPublic').className = v === 'public'
+                ? 'px-3.5 py-1.5 text-xs font-semibold rounded-md bg-white text-primary shadow-sm transition'
+                : 'px-3.5 py-1.5 text-xs font-semibold rounded-md text-gray-600 hover:text-gray-900 transition';
+            document.getElementById('navBtnAdmin').className = v !== 'public'
+                ? 'px-3.5 py-1.5 text-xs font-semibold rounded-md bg-white text-primary shadow-sm transition flex items-center gap-1.5'
+                : 'px-3.5 py-1.5 text-xs font-semibold rounded-md text-gray-600 hover:text-gray-900 transition flex items-center gap-1.5';
+        }
+        function switchPublicTab(t) {
+            document.getElementById('publicTabNew').classList.toggle('hidden', t !== 'new');
+            document.getElementById('publicTabTrack').classList.toggle('hidden', t !== 'track');
+            document.getElementById('tabBtnNew').className = t === 'new'
+                ? 'flex-1 sm:flex-initial px-4 py-2.5 text-sm font-semibold rounded-xl bg-primary text-white transition'
+                : 'flex-1 sm:flex-initial px-4 py-2.5 text-sm font-semibold rounded-xl bg-white border border-gray-300 text-gray-700 transition';
+            document.getElementById('tabBtnTrack').className = t === 'track'
+                ? 'flex-1 sm:flex-initial px-4 py-2.5 text-sm font-semibold rounded-xl bg-primary text-white transition'
+                : 'flex-1 sm:flex-initial px-4 py-2.5 text-sm font-semibold rounded-xl bg-white border border-gray-300 text-gray-700 transition';
+        }
+        function switchAdminTab(t) {
+            document.getElementById('adminTabRequests').classList.toggle('hidden', t !== 'requests');
+            document.getElementById('adminTabSettings').classList.toggle('hidden', t !== 'settings');
+            document.getElementById('admTabRequests').className = t === 'requests' ? 'px-3.5 py-1.5 text-xs font-bold rounded-md bg-white text-gray-900 shadow-sm' : 'px-3.5 py-1.5 text-xs font-bold rounded-md text-gray-600';
+            document.getElementById('admTabSettings').className = t === 'settings' ? 'px-3.5 py-1.5 text-xs font-bold rounded-md bg-white text-gray-900 shadow-sm' : 'px-3.5 py-1.5 text-xs font-bold rounded-md text-gray-600';
+        }
+        function togglePinEye() {
+            const inp = document.getElementById('adminPinInput');
+            inp.type = inp.type === 'password' ? 'text' : 'password';
+        }
+        function handleAdminLogin(e) {
+            e.preventDefault();
+            if (document.getElementById('adminPinInput').value.trim() === settings.adminPin) {
+                isAdmin = true;
+                document.getElementById('loginError').classList.add('hidden');
+                document.getElementById('adminPinInput').value = '';
+                switchView('admin');
+                updateCounts();
+                renderAdminTable();
+            } else {
+                document.getElementById('loginError').classList.remove('hidden');
+            }
+        }
+        function lockAdmin() { isAdmin = false; switchView('public'); }
+
+        // Admin Table & Details
+        function renderAdminTable() {
+            const q = document.getElementById('adminSearchInput').value.trim().toLowerCase();
+            const gf = document.getElementById('adminGradeFilter').value;
+            const f = document.getElementById('adminStatusFilter').value;
+            const list = requests.filter(r => {
+                const mq = !q || r.studentName.toLowerCase().includes(q) || (r.nationalId || '').includes(q) || r.id.toLowerCase().includes(q);
+                const mg = gf === 'all' || r.grade === gf;
+                return mq && mg && (f === 'all' || r.status === f);
+            });
+            const tbody = document.getElementById('adminTableBody');
+            document.getElementById('adminEmptyMsg').classList.toggle('hidden', list.length > 0);
+            tbody.innerHTML = list.map(r => `
+                <tr class="hover:bg-gray-50">
+                    <td class="py-3 px-4 font-bold text-primary whitespace-nowrap">#${r.id}</td>
+                    <td class="py-3 px-4">
+                        <div class="font-semibold text-gray-900">${esc(r.studentName)}</div>
+                        <div class="text-xs text-gray-500">${esc(r.grade)}</div>
+                    </td>
+                    <td class="py-3 px-4">
+                        <div class="text-gray-800">${esc(r.parentName)}</div>
+                        <div class="text-xs text-gray-500" dir="ltr">${esc(r.nationalId || '')}</div>
+                    </td>
+                    <td class="py-3 px-4 text-xs whitespace-nowrap">
+                        <div class="font-semibold">${r.date}</div>
+                        <div class="text-primary">${r.exitTime}</div>
+                    </td>
+                    <td class="py-3 px-4 whitespace-nowrap">${statusBadge(r.status)}</td>
+                    <td class="py-3 px-4 text-center whitespace-nowrap">
+                        <button type="button" onclick="openDetailsModal('${r.id}')" class="px-3 py-1.5 text-xs font-semibold bg-gray-100 hover:bg-gray-200 rounded-lg text-gray-800">معاينة وتفاصيل</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openDetailsModal(id) {
+            const r = requests.find(x => x.id === id);
+            if (!r) return;
+            document.getElementById('detRefId').textContent = `#${r.id}`;
+            document.getElementById('detailsBody').innerHTML = `
+                <div class="grid grid-cols-2 gap-3 bg-gray-50 p-4 rounded-xl border border-gray-200">
+                    <div><span class="text-xs text-gray-500 block">اسم الطالب</span><strong>${esc(r.studentName)}</strong></div>
+                    <div><span class="text-xs text-gray-500 block">الصف / الفصل</span><strong>${esc(r.grade)}</strong></div>
+                    <div><span class="text-xs text-gray-500 block">ولي الأمر</span><strong>${esc(r.parentName)} (${esc(r.relation || 'ولي أمر')})</strong></div>
+                    <div><span class="text-xs text-gray-500 block">رقم الهوية</span><strong dir="ltr">${esc(r.nationalId || '-')}</strong></div>
+                    <div><span class="text-xs text-gray-500 block">الجوال</span><strong dir="ltr">${esc(r.parentPhone)}</strong></div>
+                    <div><span class="text-xs text-gray-500 block">التحقق</span><strong class="text-emerald-700">توقيع إلكتروني موثق ✓</strong></div>
+                    <div><span class="text-xs text-gray-500 block">تاريخ ووقت الخروج</span><strong>${r.date} — ${r.exitTime}</strong></div>
+                    <div><span class="text-xs text-gray-500 block">السبب</span><strong>${esc(r.reason)}</strong></div>
+                </div>
+                ${r.notes ? `<div class="p-3 bg-gray-50 rounded-xl border border-gray-200"><strong>ملاحظات ولي الأمر:</strong> ${esc(r.notes)}</div>` : ''}
+                ${r.proofDataUrl ? `<div><strong class="block mb-1.5">صورة العذر المرفقة:</strong><img src="${r.proofDataUrl}" class="max-h-56 rounded-xl border border-gray-200" alt="صورة العذر"></div>` : ''}
+                ${r.signatureDataUrl ? `<div><strong class="block mb-1.5">التوقيع الإلكتروني لولي الأمر:</strong><img src="${r.signatureDataUrl}" class="h-24 bg-white rounded-xl border border-gray-300 p-2" alt="التوقيع"></div>` : ''}
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">ملاحظة الإدارة لولي الأمر (اختياري)</label>
+                    <input id="adminDecisionNote" type="text" value="${esc(r.adminNote || '')}" class="clean-input !py-2 !text-sm" placeholder="اكتب ملاحظة تظهر لولي الأمر...">
+                </div>
+            `;
+            document.getElementById('detailsActions').innerHTML = `
+                <button type="button" onclick="setRequestStatus('${r.id}','approved')" class="px-4 py-2 text-xs font-bold bg-primary text-white rounded-lg">قبول الطلب</button>
+                <button type="button" onclick="setRequestStatus('${r.id}','rejected')" class="px-4 py-2 text-xs font-bold bg-red-600 text-white rounded-lg">رفض الطلب</button>
+                <button type="button" onclick="openPrintPass('${r.id}')" class="px-4 py-2 text-xs font-bold bg-gray-800 text-white rounded-lg">طباعة التصريح</button>
+                <button type="button" onclick="removeRequest('${r.id}')" class="px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 rounded-lg">حذف</button>
+            `;
+            openModal('detailsModal');
+        }
+
+        async function setRequestStatus(id, status) {
+            const noteEl = document.getElementById('adminDecisionNote');
+            const adminNote = noteEl ? noteEl.value.trim() : '';
+            if (db && currentUser) {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'leave_requests_v2', id), { status, adminNote });
+            } else {
+                const it = requests.find(x => x.id === id);
+                if (it) { it.status = status; it.adminNote = adminNote; }
+                updateCounts();
+                renderAdminTable();
+            }
+            closeModal('detailsModal');
+            toast(status === 'approved' ? 'تم قبول الطلب' : 'تم رفض الطلب');
+        }
+
+        async function removeRequest(id) {
+            if (db && currentUser) {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'leave_requests_v2', id));
+            } else {
+                requests = requests.filter(x => x.id !== id);
+                updateCounts();
+                renderAdminTable();
+            }
+            closeModal('detailsModal');
+            toast('تم حذف الطلب');
+        }
+
+        // Official A4 Exit Pass Print
+        function openPrintPass(id) {
+            const r = requests.find(x => x.id === id);
+            if (!r) return;
+            document.getElementById('printContent').innerHTML = `
+                <div class="flex items-center justify-between border-b-2 border-primary pb-4">
+                    <div>
+                        <p class="text-xs text-gray-500 font-semibold">المملكة العربية السعودية — وزارة التعليم</p>
+                        <h2 class="text-xl font-bold text-primary mt-0.5">${esc(settings.schoolName)}</h2>
+                        <p class="text-xs text-gray-500">${esc(settings.term)}</p>
+                    </div>
+                    <div class="text-left">
+                        <div class="px-3 py-1 bg-primary-light border border-primary-border rounded-lg text-sm font-bold text-primary">#${r.id}</div>
+                        <p class="text-[11px] text-gray-500 mt-1">${new Date().toLocaleDateString('ar-SA')}</p>
+                    </div>
+                </div>
+                <h3 class="text-center text-lg font-bold text-gray-900 py-1 bg-gray-100 rounded-lg">تصريح خروج طالب رسمي</h3>
+                <div class="grid grid-cols-2 gap-4 text-sm bg-gray-50 p-4 rounded-xl border border-gray-200">
+                    <div><span class="text-xs text-gray-500 block">اسم الطالب</span><strong>${esc(r.studentName)}</strong></div>
+                    <div><span class="text-xs text-gray-500 block">الصف / الفصل</span><strong>${esc(r.grade)}</strong></div>
+                    <div><span class="text-xs text-gray-500 block">ولي الأمر</span><strong>${esc(r.parentName)} (${esc(r.relation || 'ولي أمر')})</strong></div>
+                    <div><span class="text-xs text-gray-500 block">رقم الهوية الوطنية</span><strong dir="ltr">${esc(r.nationalId || '-')}</strong></div>
+                    <div><span class="text-xs text-gray-500 block">رقم الجوال</span><strong dir="ltr">${esc(r.parentPhone)}</strong></div>
+                    <div><span class="text-xs text-gray-500 block">تاريخ ووقت الخروج</span><strong>${r.date} | ${r.exitTime}</strong></div>
+                    <div class="col-span-2"><span class="text-xs text-gray-500 block">سبب الاستئذان</span><strong>${esc(r.reason)}</strong></div>
+                </div>
+                <div class="grid grid-cols-2 gap-6 pt-4 text-center text-xs font-bold">
+                    <div class="border border-gray-200 rounded-xl p-3">
+                        <p class="mb-2 text-gray-700">التوقيع الإلكتروني لولي الأمر</p>
+                        ${r.signatureDataUrl ? `<img src="${r.signatureDataUrl}" class="h-20 mx-auto" alt="التوقيع">` : '<div class="h-20 flex items-center justify-center text-gray-400 font-normal">لا يوجد توقيع</div>'}
+                    </div>
+                    <div class="border border-gray-200 rounded-xl p-3 flex flex-col justify-between">
+                        <p class="text-gray-700">اعتماد وكيل شؤون الطلاب</p>
+                        <p class="text-emerald-700 text-sm py-4">معتمد إلكترونياً</p>
+                    </div>
+                </div>
+            `;
+            openModal('printModal');
+        }
+
+        async function saveSettings(e) {
+            e.preventDefault();
+            settings.schoolName = document.getElementById('setSchoolName').value.trim();
+            settings.term = document.getElementById('setTerm').value.trim();
+            settings.schoolWhatsapp = document.getElementById('setWhatsapp').value.replace(/\D/g, '');
+            settings.adminPin = document.getElementById('setPin').value.trim();
+            if (db && currentUser) {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'config'), settings);
+            }
+            applySettings();
+            toast('تم حفظ الإعدادات بنجاح');
+        }
+
+        function exportCSV() {
+            const h = ['رقم الطلب', 'اسم الطالب', 'الصف', 'الفصل', 'ولي الأمر', 'رقم الهوية', 'الجوال', 'التاريخ', 'وقت الخروج', 'السبب', 'الحالة'];
+            const sMap = { pending: 'قيد المراجعة', approved: 'مقبول', rejected: 'مرفوض' };
+            const rows = requests.map(r => [r.id, r.studentName, r.grade, r.className, r.parentName, r.nationalId || '', r.parentPhone, r.date, r.exitTime, r.reason, sMap[r.status] || r.status]);
+            const csv = '\uFEFF' + h.join(',') + '\n' + rows.map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+            a.download = `استئذان_الطلاب_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+        }
+
+        function openShareModal() {
+            const url = window.location.href;
+            document.getElementById('shareUrlInput').value = url;
+            const box = document.getElementById('qrBox');
+            box.innerHTML = '';
+            if (typeof QRCode !== 'undefined') {
+                new QRCode(box, { text: url, width: 160, height: 160, colorDark: '#1B4332', colorLight: '#FFFFFF' });
+            }
+            openModal('shareModal');
+        }
+
+        function copyText(txt, msg) {
+            const t = document.createElement('textarea');
+            t.value = txt;
+            document.body.appendChild(t);
+            t.select();
+            document.execCommand('copy');
+            document.body.removeChild(t);
+            toast(msg);
+        }
+        function goTrackAfterSubmit() {
+            closeModal('successModal');
+            switchPublicTab('track');
+            document.getElementById('trackInput').value = lastRefId;
+            runPublicTrack();
+        }
+        function statusBadge(s) {
+            if (s === 'approved') return '<span class="px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800">مقبول</span>';
+            if (s === 'rejected') return '<span class="px-2.5 py-1 text-xs font-bold rounded-full bg-red-100 text-red-800">مرفوض</span>';
+            return '<span class="px-2.5 py-1 text-xs font-bold rounded-full bg-amber-100 text-amber-800">قيد المراجعة</span>';
+        }
+        function openModal(id) { const el = document.getElementById(id); el.classList.remove('hidden'); el.classList.add('flex'); }
+        function closeModal(id) { const el = document.getElementById(id); el.classList.add('hidden'); el.classList.remove('flex'); }
+        function showErr(id, msg) { const el = document.getElementById(id); el.textContent = msg; el.classList.remove('hidden'); }
+        function hideErr(id) { document.getElementById(id).classList.add('hidden'); }
+        function toast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.remove('hidden');
+            clearTimeout(window._tTimer);
+            window._tTimer = setTimeout(() => t.classList.add('hidden'), 3000);
+        }
+        function esc(s) { return String(s || '').replace(/[&<>'"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[m])); }
+    </script>
+</body>
+</html>
